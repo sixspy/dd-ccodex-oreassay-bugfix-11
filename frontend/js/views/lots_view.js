@@ -18,6 +18,7 @@ window.OALots = {
       finally { this.loading = false; }
     },
     rowClass(row) {
+      if (row.official_dup) return "row-bad";
       const s = row.status;
       if (s === "sealed" || s === "locked" || s === "posted" || s === "released") return "row-ok";
       if (s === "draft" || s === "open" || s === "running") return "row-warn";
@@ -35,10 +36,14 @@ window.OALots = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>mine_name</th><th>ore_kind</th><th>gross_tonnes</th><th>status</th></tr></thead>
+        <thead><tr><th>code</th><th>mine_name</th><th>ore_kind</th><th>gross_tonnes</th><th>status</th><th>正式证账实</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
             <td>{{ row.code }}</td><td>{{ row.mine_name }}</td><td>{{ row.ore_kind }}</td><td>{{ row.gross_tonnes }}</td><td>{{ row.status }}</td>
+            <td>
+              <span class="badge dup" v-if="row.official_dup">叠证 {{ row.official_row_count }} 行 / 齐套 {{ row.official_sample_count }}</span>
+              <span class="badge" v-else-if="row.official_sample_count">齐套 {{ row.official_sample_count }}</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -48,7 +53,7 @@ window.OALots = {
     <section class="panel help">
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
-      <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>正式证齐套按矿样去重计数；叠证单列红标，禁双证冒充齐套。</p>
     </section>
   </div>`
 };

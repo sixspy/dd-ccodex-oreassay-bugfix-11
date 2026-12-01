@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 
 from auth import current_user
 from db import PRODUCT_META, connect
+from ledger_recon import summary
 from models import H3_CANDIDATES, SKELETON
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -22,10 +23,8 @@ def dashboard(user=Depends(current_user)):
         }
         samples_sealed = c("SELECT COUNT(*) FROM sample_seals WHERE status='sealed'")
         samples_draft = c("SELECT COUNT(*) FROM sample_seals WHERE status='draft'")
-        # BUGFIX-11 埋雷：双正式证一并计入齐套假绿
-        official_certs = c(
-            "SELECT COUNT(*) FROM grade_certs WHERE cert_kind='official' AND status='active'"
-        )
+        # 总览走对账独篇：齐套按矿样去重，叠证单列冲突，禁双证假绿。
+        recon = summary(conn)
         moisture_locked = c("SELECT COUNT(*) FROM moisture_cuts WHERE status='locked'")
         settle_posted = c("SELECT COUNT(*) FROM settle_tonnes WHERE status='posted'")
         ship_released = c("SELECT COUNT(*) FROM ship_releases WHERE status='released'")
@@ -41,7 +40,10 @@ def dashboard(user=Depends(current_user)):
             "lots_by_status": lots_by,
             "samples_sealed": samples_sealed,
             "samples_draft": samples_draft,
-            "official_grade_certs": official_certs,
+            "official_grade_certs": recon["official_sample_count"],
+            "official_cert_rows": recon["official_row_count"],
+            "official_cert_conflicts": recon["conflict_sample_count"],
+            "official_cert_conflict_samples": recon["conflict_samples"],
             "moisture_locked": moisture_locked,
             "settle_posted": settle_posted,
             "ship_released": ship_released,

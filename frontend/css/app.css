@@ -233,6 +233,7 @@ body {
   color: #d4c4b6;
 }
 .badge.stub { border-color: var(--warn); color: #e0b07a; }
+.badge.dup { border-color: #c45f52; color: #f0a79e; background: rgba(196, 95, 82, 0.1); }
 .stub-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

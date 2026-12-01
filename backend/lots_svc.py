@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
+from ledger_recon import annotate_lots
 
 router = APIRouter(prefix="/api/lots", tags=["lots"])
 
@@ -37,7 +38,10 @@ def list_lots(
             q += " AND l.status=?"
             args.append(status)
         q += " ORDER BY l.id DESC"
-        return rows_to_list(conn.execute(q, args).fetchall())
+        rows = rows_to_list(conn.execute(q, args).fetchall())
+        # 矿批页联查账实：齐套按样本去重、叠证单列，禁矿批页双证假绿。
+        annotate_lots(conn, rows)
+        return rows
 
 
 @router.get("/{lot_id}")
@@ -49,7 +53,9 @@ def get_lot(lot_id: int, user=Depends(current_user)):
         ).fetchone()
         if not row:
             raise HTTPException(404, "矿批不存在")
-        return row_to_dict(row)
+        out = row_to_dict(row)
+        annotate_lots(conn, [out])
+        return out
 
 
 @router.post("")

@@ -32,6 +32,38 @@ def count_official_certs(conn: sqlite3.Connection) -> int:
     ).fetchone()["c"]
 
 
+def require_no_dual_official(conn: sqlite3.Connection, sample_id: int) -> None:
+    """同样已有正式品位证时，第二 formal 必拒；禁默默双行、禁双证并存。"""
+    dup = conn.execute(
+        "SELECT id, code FROM grade_certs "
+        "WHERE sample_id=? AND cert_kind='official' AND status='active' "
+        "ORDER BY id LIMIT 1",
+        (sample_id,),
+    ).fetchone()
+    if dup:
+        raise HTTPException(
+            409,
+            f"同样已有正式品位证（{dup['code']}），第二 formal 拒写，禁双证并存",
+        )
+
+
+def require_reassay_after_void(conn: sqlite3.Connection, sample_id: int) -> None:
+    """矿样已有正式证时不得并行开复检：第二 formal 的源头在此堵住。
+
+    正确顺序是同事务退样作废正式证，再开复检；禁并行第二证。
+    """
+    row = conn.execute(
+        "SELECT code FROM grade_certs WHERE sample_id=? AND cert_kind='official' "
+        "AND status='active' ORDER BY id LIMIT 1",
+        (sample_id,),
+    ).fetchone()
+    if row:
+        raise HTTPException(
+            409,
+            f"矿样已有正式证（{row['code']}），须先退样作废方可开复检，禁并行出第二证",
+        )
+
+
 def require_moisture_locked(conn: sqlite3.Connection, lot_id: int) -> sqlite3.Row:
     row = conn.execute(
         "SELECT * FROM moisture_cuts WHERE lot_id=? AND status='locked' ORDER BY id DESC LIMIT 1",

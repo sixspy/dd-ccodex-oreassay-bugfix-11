@@ -18,6 +18,7 @@ window.OAGrades = {
       finally { this.loading = false; }
     },
     rowClass(row) {
+      if (row.dup_official) return "row-bad";
       const s = row.status;
       if (s === "sealed" || s === "locked" || s === "posted" || s === "released") return "row-ok";
       if (s === "draft" || s === "open" || s === "running") return "row-warn";
@@ -35,10 +36,14 @@ window.OAGrades = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>sample_code</th><th>cert_kind</th><th>cu_grade</th><th>status</th></tr></thead>
+        <thead><tr><th>code</th><th>sample_code</th><th>cert_kind</th><th>cu_grade</th><th>status</th><th>账实对账</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
             <td>{{ row.code }}</td><td>{{ row.sample_code }}</td><td>{{ row.cert_kind }}</td><td>{{ row.cu_grade }}</td><td>{{ row.status }}</td>
+            <td>
+              <span class="badge dup" v-if="row.dup_official">叠证 {{ row.official_count }} 张·待退样作废</span>
+              <span class="badge" v-else-if="row.official_count">单证齐套</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -48,7 +53,7 @@ window.OAGrades = {
     <section class="panel help">
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
-      <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
+      <p>同一矿样第二张正式证整笔拒写、正式行零增；禁双证并存，退样作废后方可重新出证。</p>
     </section>
   </div>`
 };

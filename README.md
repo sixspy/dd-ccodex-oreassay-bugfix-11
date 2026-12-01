@@ -39,6 +39,12 @@ $env:PYTHONPATH="backend"
 python -m pytest
 ```
 
+缺陷修复夹具（含先见红转绿的三份指纹）随默认套件收集：
+
+- `tests/bug_dual_grade_red.py` — 第二 formal 未拒写（同样双正式证仍落正式账）
+- `tests/bug_dual_grade_fake.py` — 总览把双证当假绿（按矿样去重、叠证单列冲突）
+- `tests/bug_dual_grade_race.py` — 双会话对打 `duel_bug_dual_grade` 抢「双证修链锁」
+
 ## Docker 一键起
 
 ```powershell
@@ -60,7 +66,7 @@ docker compose up -d --build
 
 ## 后端模块
 
-`auth`, `db`, `models`, `locks`, `policies`, `mine_svc`, `lots_svc`, `samples_svc`, `assays_svc`, `grades_svc`, `moisture_svc`, `settle_svc`, `rejects_svc`, `ship_svc`, `labs_svc`, `dashboard_svc`, `history_svc`, `audit_svc`, `stubs_svc`
+`auth`, `db`, `models`, `locks`, `policies`, `ledger_recon`, `mine_svc`, `lots_svc`, `samples_svc`, `assays_svc`, `grades_svc`, `moisture_svc`, `settle_svc`, `rejects_svc`, `ship_svc`, `labs_svc`, `dashboard_svc`, `history_svc`, `audit_svc`, `stubs_svc`
 
 ## 前端视图
 

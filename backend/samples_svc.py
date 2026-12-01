@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
+from ledger_recon import annotate
 from policies import require_lot_open
 
 router = APIRouter(prefix="/api/samples", tags=["samples"])
@@ -40,7 +41,10 @@ def list_samples(
             q += " AND s.status=?"
             args.append(status)
         q += " ORDER BY s.id DESC"
-        return rows_to_list(conn.execute(q, args).fetchall())
+        rows = rows_to_list(conn.execute(q, args).fetchall())
+        # 封样页联查账实：叠证矿样打标，禁封样页叠证冒绿。
+        annotate(conn, rows, key="id")
+        return rows
 
 
 @router.get("/{sample_id}")
@@ -53,7 +57,9 @@ def get_sample(sample_id: int, user=Depends(current_user)):
         ).fetchone()
         if not row:
             raise HTTPException(404, "矿样不存在")
-        return row_to_dict(row)
+        out = row_to_dict(row)
+        annotate(conn, [out], key="id")
+        return out
 
 
 @router.post("")

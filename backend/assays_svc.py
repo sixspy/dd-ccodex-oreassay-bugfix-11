@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
+from ledger_recon import annotate
+from policies import require_reassay_after_void
 
 router = APIRouter(prefix="/api/assays", tags=["assays"])
 
@@ -40,7 +42,10 @@ def list_assays(user=Depends(current_user), sample_id: int | None = Query(None))
             q += " AND a.sample_id=?"
             args.append(sample_id)
         q += " ORDER BY a.id DESC"
-        return rows_to_list(conn.execute(q, args).fetchall())
+        rows = rows_to_list(conn.execute(q, args).fetchall())
+        # 化验页联查账实：同一矿样叠证时打标，禁化验页把叠证当正常进度。
+        annotate(conn, rows)
+        return rows
 
 
 @router.get("/{assay_id}")
@@ -58,6 +63,9 @@ def start_assay(body: AssayBody, user=Depends(require_roles("assayer", "admin"))
         sample = conn.execute("SELECT * FROM sample_seals WHERE id=?", (body.sample_id,)).fetchone()
         if not sample:
             raise HTTPException(404, "矿样不存在")
+        # 化验服务同窗堵双证：已有正式证的矿样不得再开第二炉出第二证，
+        # 正确顺序是先退样作废再复检（甲路径，禁并行并存）。
+        require_reassay_after_void(conn, body.sample_id)
         bench = conn.execute("SELECT * FROM lab_benches WHERE id=?", (body.bench_id,)).fetchone()
         if not bench:
             raise HTTPException(404, "化验台不存在")
